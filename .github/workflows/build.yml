@@ -6,11 +6,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Ekstrak ZIP jika proyek diunggah sebagai ZIP
         run: |
-          if [ -f KameraWM.zip ]; then unzip -o KameraWM.zip -x ".github/*"; fi
-      - uses: actions/setup-java@v4
+          ls -la
+          shopt -s nullglob
+          best=""; bestv=0
+          for z in *.zip; do
+            v=$(unzip -p "$z" app/build.gradle.kts 2>/dev/null | grep -oP 'versionCode = \K\d+' || true)
+            if [ -n "$v" ] && [ "$v" -gt "$bestv" ]; then bestv=$v; best="$z"; fi
+          done
+          if [ -n "$best" ]; then
+            echo "Memakai $best (versionCode $bestv)"
+            unzip -o "$best" -x ".github/*"
+          fi
+          if [ ! -f settings.gradle.kts ]; then
+            echo "::error::Proyek tidak ditemukan. Unggah KameraWM.zip ke halaman utama repository."
+            exit 1
+          fi
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -23,4 +37,3 @@ jobs:
         with:
           name: KameraWM-apk
           path: app/build/outputs/apk/debug/*.apk
-          
